@@ -487,6 +487,50 @@ describe('callback response_mode: form_post', () => {
     assert.equal(tokens.idToken, idToken);
   });
 
+  // Without a `kid` in the token header, every key in the set is a candidate, so the keys of
+  // unused types are looked at, unlike when the header names the signing key.
+  it('should accept a valid id_token without a kid when the JWKS also contains keys of unused types', async () => {
+    serveJwks([...unusableKeys, ...signingJwks.keys]);
+    const idToken = makeIdToken({}, { includeKid: false });
+    const {
+      response: { statusCode, headers },
+      tokens,
+    } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: idToken,
+      },
+    });
+    assert.equal(statusCode, 302);
+    assert.equal(headers.location, 'https://example.org');
+    assert.equal(tokens.isAuthenticated, true);
+    assert.equal(tokens.idToken, idToken);
+  });
+
+  it('should reject an id_token without a kid when the JWKS contains only keys of unused types', async () => {
+    serveJwks(unusableKeys);
+    const {
+      response: { statusCode, body },
+      tokens,
+    } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: makeIdToken({}, { includeKid: false }),
+      },
+    });
+    assert.equal(statusCode, 400);
+    assert.equal(body.err.error, 'OAUTH_KEY_SELECTION_FAILED');
+    assert.equal(tokens.isAuthenticated, false);
+  });
+
   it('should reject an id_token when the JWKS contains only keys of unused types', async () => {
     serveJwks(unusableKeys);
     const {
