@@ -465,6 +465,28 @@ describe('callback response_mode: form_post', () => {
     });
   });
 
+  it('should keep claims named like Object.prototype members', async () => {
+    const { currentUser, tokens } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: makeIdToken({
+          constructor: 'custom-constructor',
+          toString: 'custom-toString',
+        }),
+      },
+    });
+
+    assert.equal(currentUser.sub, '__test_sub__');
+    assert.equal(currentUser.constructor, 'custom-constructor');
+    assert.equal(currentUser.toString, 'custom-toString');
+    assert.equal(tokens.idTokenClaims.constructor, 'custom-constructor');
+    assert.equal(tokens.idTokenClaims.toString, 'custom-toString');
+  });
+
   it('should accept a valid id_token when the JWKS also contains keys of unused types', async () => {
     serveJwks([...unusableKeys, ...signingJwks.keys]);
     const idToken = makeIdToken();
