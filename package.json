@@ -27,7 +27,7 @@
     "timeout": 10000
   },
   "dependencies": {
-    "cookie": "^0.7.2",
+    "cookie": "^1.1.1",
     "debug": "^4.4.1",
     "http-errors": "^1.8.1",
     "joi": "^17.13.3",
