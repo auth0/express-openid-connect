@@ -11,13 +11,14 @@ const TransientCookieHandler = require('../lib/transientHandler');
 const { encodeState } = require('../lib/hooks/getLoginState');
 const { auth } = require('..');
 const { create: createServer } = require('./fixture/server');
-const { makeIdToken } = require('./fixture/cert');
+const { makeIdToken, jwks: signingJwks } = require('./fixture/cert');
 const clientID = '__test_client_id__';
 const expectedDefaultState = encodeState({ returnTo: 'https://example.org' });
 const nock = require('nock');
 const MemoryStore = require('memorystore')(auth);
 const { privatePEM: privateKey } = require('../end-to-end/fixture/jwk');
 const getRedisStore = require('./fixture/store');
+const wellKnown = require('./fixture/well-known.json');
 
 const baseUrl = 'http://localhost:3000';
 const defaultConfig = {
@@ -28,6 +29,30 @@ const defaultConfig = {
   authRequired: false,
 };
 let server;
+
+// Replaces the JWKS served by the default test setup with the given keys.
+const serveJwks = (keys) => {
+  nock.cleanAll();
+  nock('https://op.example.com')
+    .persist()
+    .get('/.well-known/openid-configuration')
+    .reply(200, wellKnown);
+  nock('https://op.example.com')
+    .persist()
+    .get('/.well-known/jwks.json')
+    .reply(200, { keys });
+};
+
+// Keys of types the library does not use for verification.
+const unusableKeys = [
+  {
+    kty: 'AKP',
+    alg: 'ML-DSA-65',
+    kid: 'akp-key',
+    pub: Buffer.alloc(1952, 1).toString('base64url'),
+  },
+  { kty: 'XYZ', kid: 'unknown-key', use: 'sig' },
+];
 
 const generateCookies = (values, customTxnCookieName) => ({
   [customTxnCookieName || 'auth_verification']: JSON.stringify(values),
@@ -438,6 +463,114 @@ describe('callback response_mode: form_post', () => {
     assert.include(tokens.idTokenClaims, {
       sub: '__test_sub__',
     });
+  });
+
+  it('should keep claims named like Object.prototype members', async () => {
+    const { currentUser, tokens } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: makeIdToken({
+          constructor: 'custom-constructor',
+          toString: 'custom-toString',
+        }),
+      },
+    });
+
+    assert.equal(currentUser.sub, '__test_sub__');
+    assert.equal(currentUser.constructor, 'custom-constructor');
+    assert.equal(currentUser.toString, 'custom-toString');
+    assert.equal(tokens.idTokenClaims.constructor, 'custom-constructor');
+    assert.equal(tokens.idTokenClaims.toString, 'custom-toString');
+  });
+
+  it('should accept a valid id_token when the JWKS also contains keys of unused types', async () => {
+    serveJwks([...unusableKeys, ...signingJwks.keys]);
+    const idToken = makeIdToken();
+    const {
+      response: { statusCode, headers },
+      tokens,
+    } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: idToken,
+      },
+    });
+    assert.equal(statusCode, 302);
+    assert.equal(headers.location, 'https://example.org');
+    assert.equal(tokens.isAuthenticated, true);
+    assert.equal(tokens.idToken, idToken);
+  });
+
+  // Without a `kid` in the token header, every key in the set is a candidate, so the keys of
+  // unused types are looked at, unlike when the header names the signing key.
+  it('should accept a valid id_token without a kid when the JWKS also contains keys of unused types', async () => {
+    serveJwks([...unusableKeys, ...signingJwks.keys]);
+    const idToken = makeIdToken({}, { includeKid: false });
+    const {
+      response: { statusCode, headers },
+      tokens,
+    } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: idToken,
+      },
+    });
+    assert.equal(statusCode, 302);
+    assert.equal(headers.location, 'https://example.org');
+    assert.equal(tokens.isAuthenticated, true);
+    assert.equal(tokens.idToken, idToken);
+  });
+
+  it('should reject an id_token without a kid when the JWKS contains only keys of unused types', async () => {
+    serveJwks(unusableKeys);
+    const {
+      response: { statusCode, body },
+      tokens,
+    } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: makeIdToken({}, { includeKid: false }),
+      },
+    });
+    assert.equal(statusCode, 400);
+    assert.equal(body.err.error, 'OAUTH_KEY_SELECTION_FAILED');
+    assert.equal(tokens.isAuthenticated, false);
+  });
+
+  it('should reject an id_token when the JWKS contains only keys of unused types', async () => {
+    serveJwks(unusableKeys);
+    const {
+      response: { statusCode, body },
+      tokens,
+    } = await setup({
+      cookies: generateCookies({
+        state: expectedDefaultState,
+        nonce: '__test_nonce__',
+      }),
+      body: {
+        state: expectedDefaultState,
+        id_token: makeIdToken(),
+      },
+    });
+    assert.equal(statusCode, 400);
+    assert.equal(body.err.error, 'OAUTH_KEY_SELECTION_FAILED');
+    assert.equal(tokens.isAuthenticated, false);
   });
 
   it('should succeed even if custom transaction cookie name used', async () => {

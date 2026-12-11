@@ -56,7 +56,7 @@ function createJWT(payload, key, header = {}) {
   return `${message}.${encodedSignature}`;
 }
 
-module.exports.makeIdToken = (payload = {}) => {
+module.exports.makeIdToken = (payload = {}, { includeKid = true } = {}) => {
   const defaultPayload = {
     nickname: '__test_nickname__',
     sub: '__test_sub__',
@@ -68,7 +68,7 @@ module.exports.makeIdToken = (payload = {}) => {
   };
 
   const fullPayload = { ...defaultPayload, ...payload };
-  return createJWT(fullPayload, privateKey, { kid });
+  return createJWT(fullPayload, privateKey, includeKid ? { kid } : {});
 };
 
 module.exports.makeLogoutToken = ({ payload = {}, sid, sub, secret } = {}) => {
