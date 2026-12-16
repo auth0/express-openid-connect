@@ -1,5 +1,17 @@
 # Change Log
 
+## [v3.4.1](https://github.com/auth0/express-openid-connect/tree/v3.4.1) (2026-12-16)
+[Full Changelog](https://github.com/auth0/express-openid-connect/compare/v3.4.0...v3.4.1)
+
+**Fixed**
+- fix: clear stale session cookie chunks when the chunk count shrinks [\#900](https://github.com/auth0/express-openid-connect/pull/900) ([RaphaelFakhri](https://github.com/RaphaelFakhri))
+
+**Changed**
+- chore: upgrade http-errors to 2.x and joi to 18.x, raise jose minimum to 6.3.1 [\#921](https://github.com/auth0/express-openid-connect/pull/921) ([cschetan77](https://github.com/cschetan77))
+- chore: raise openid-client minimum to ^6.7.0 [\#916](https://github.com/auth0/express-openid-connect/pull/916) ([frederikprijck](https://github.com/frederikprijck))
+- chore: remove clone dependency [\#913](https://github.com/auth0/express-openid-connect/pull/913) ([cschetan77](https://github.com/cschetan77))
+- chore: remove base64url dependency [\#911](https://github.com/auth0/express-openid-connect/pull/911) ([cschetan77](https://github.com/cschetan77))
+
 ## [v3.4.0](https://github.com/auth0/express-openid-connect/tree/v3.4.0) (2026-08-07)
 [Full Changelog](https://github.com/auth0/express-openid-connect/compare/v3.3.0...v3.4.0)
 
