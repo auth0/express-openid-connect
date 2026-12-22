@@ -1,6 +1,8 @@
 {
     "files": {
-        ".version": []
+        ".version": [],
+        "skills/mfa/SKILL.md": ["library_version: {MAJOR}.{MINOR}.{PATCH}"],
+        "skills/organizations/SKILL.md": ["library_version: {MAJOR}.{MINOR}.{PATCH}"]
     },
     "postbump": "npm run docs"
 }
