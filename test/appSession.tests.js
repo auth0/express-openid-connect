@@ -98,6 +98,19 @@ describe('appSession', () => {
     assert.equal(res.body.sub, '__test_sub__');
   });
 
+  it('should get an existing session when the request has a cookie named hasOwnProperty', async () => {
+    server = await createServer(appSession(getConfig(defaultConfig)));
+    const res = await request.get('/session', {
+      baseUrl,
+      json: true,
+      headers: {
+        cookie: `hasOwnProperty=1; appSession=${encrypted}`,
+      },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.sub, '__test_sub__');
+  });
+
   it('should chunk and accept chunked cookies over 4kb', async () => {
     server = await createServer(appSession(getConfig(defaultConfig)));
     const jar = request.jar();
