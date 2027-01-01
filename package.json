@@ -10,7 +10,8 @@
   "files": [
     "lib",
     "middleware",
-    "index.d.ts"
+    "index.d.ts",
+    "skills"
   ],
   "scripts": {
     "lint": "eslint .",
