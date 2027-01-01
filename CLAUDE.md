@@ -55,6 +55,7 @@ Apply these on every task in this repo — they keep changes correct, small, and
 ├── test/                 # Unit tests (Mocha + Chai + Sinon + nock)
 ├── end-to-end/           # Slow browser integration tests (Puppeteer + local oidc-provider)
 ├── examples/             # Runnable example apps (referenced by EXAMPLES.md and e2e tests)
+├── skills/               # Agent skills, one folder per feature (e.g. mfa, organizations), each with a SKILL.md
 └── docs/                 # Generated TypeDoc API output (do not hand-edit)
 ```
 
@@ -81,6 +82,7 @@ Apply these on every task in this repo — they keep changes correct, small, and
 - Keep `index.d.ts` in sync with runtime behavior — a new/changed config option or export must update the types in the same PR.
 - Keep `.version` and `package.json` `"version"` in sync (both are version sources).
 - Update `README.md` and `EXAMPLES.md` in the same PR when you change a config option, the public API, or a supported integration pattern; update the affected app under `examples/` when you change what it demonstrates.
+- Update the matching `skills/<feature>/SKILL.md` in the same PR when a change alters how a feature that has a skill behaves or is used (API, options, defaults, errors, minimum version) — see [references/docs-update.md](references/docs-update.md).
 - When adding a **new outbound request path to the OIDC provider**, route it through the existing `createCustomFetch` in `lib/client.js` (and the equivalent in `lib/context.js`) so it carries the `Auth0-Client` telemetry header and `User-Agent` — don't hand-roll a separate HTTP client — and preserve the `enableTelemetry` opt-out.
 
 ### ⚠️ Ask First
@@ -152,6 +154,6 @@ See [references/pitfalls.md](references/pitfalls.md) for the full list with fixe
 
 ## Docs Update Rules
 
-Treat docs as a first-class deliverable: a PR that changes a config option, the public API, or an integration pattern is not complete until `README.md` / `EXAMPLES.md` (and any affected `examples/` app) are updated in the same PR.
+Treat docs as a first-class deliverable: a PR that changes a config option, the public API, an integration pattern, or the behaviour of a feature that has a skill is not complete until `README.md` / `EXAMPLES.md` (and any affected `examples/` app or `skills/` folder) are updated in the same PR.
 
-See [references/docs-update.md](references/docs-update.md) for the tracked-docs inventory and the code-to-docs mapping. Read when changing public API, config, or examples.
+See [references/docs-update.md](references/docs-update.md) for the tracked-docs inventory and the code-to-docs mapping. Read when changing public API, config, examples, or a feature that has a skill.
